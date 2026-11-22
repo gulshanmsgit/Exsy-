@@ -463,3 +463,7 @@ details.fold .flush-list { margin: 8px -16px -8px; }
 .center-screen { padding-top: calc(24px + var(--safe-t)); }
 .ptr { top: calc(8px + var(--safe-t)); }
 @media (min-width: 840px) { .rail { padding-top: calc(16px + var(--safe-t)); } }
+
+/* entry form: "More details" link under the quick fields */
+.ef-more-btn { margin-top: 14px; padding-left: 4px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ef-more-btn .muted { font-weight: 400; }

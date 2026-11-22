@@ -6,7 +6,7 @@
 /* ============================================================
    Config
    ============================================================ */
-const APP_VERSION = '1.18.0';
+const APP_VERSION = '1.19.0';
 const FIREBASE_VERSION = '10.12.2';
 // Exsy's own Firebase project (exsy-591a1). Data lives under FIRESTORE_ROOT/{syncCode}/…
 const FIREBASE_CONFIG = {
@@ -58,7 +58,23 @@ function evalAmount(s) {
   s = String(s ?? '').replace(/[,₹\s]/g, '').replace(/×/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').replace(/[*/+\-]+$/, '');
   if (!s) return 0;
   if (!/^[\d+\-*/.()]+$/.test(s)) return NaN;
-  try { const v = Function('"use strict";return (' + s + ')')(); return isFinite(v) ? round2(v) : NaN; } catch { return NaN; }
+  const v = calc(s);
+  return isFinite(v) ? round2(v) : NaN;
+}
+// Small calculator for sums like 250+120*2 – no eval/Function (the page's safety rule blocks those).
+// Grammar: sum = product (('+'|'-') product)* ; product = unit (('*'|'/') unit)* ; unit = '-' unit | '(' sum ')' | number
+function calc(s) {
+  let i = 0;
+  const num = () => { const m = /^\d*\.?\d+|^\d+\.?/.exec(s.slice(i)); if (!m) throw 0; i += m[0].length; return parseFloat(m[0]); };
+  const unit = () => {
+    if (s[i] === '-') { i++; return -unit(); }
+    if (s[i] === '+') { i++; return unit(); }
+    if (s[i] === '(') { i++; const v = sum(); if (s[i] !== ')') throw 0; i++; return v; }
+    return num();
+  };
+  const product = () => { let v = unit(); while (s[i] === '*' || s[i] === '/') { const op = s[i++], r = unit(); v = op === '*' ? v * r : v / r; } return v; };
+  const sum = () => { let v = product(); while (s[i] === '+' || s[i] === '-') { const op = s[i++], r = product(); v = op === '+' ? v + r : v - r; } return v; };
+  try { const v = sum(); return i === s.length ? v : NaN; } catch { return NaN; }
 }
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage blocked */ } };

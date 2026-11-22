@@ -28,6 +28,13 @@ function renderEntry(f) {
   const lendOn = featOn('lend');
   const types = ['expense', 'income', 'transfer', 'lend', 'collect', 'borrow', 'repay'].filter(t => lendOn || !PERSON_T.has(t) || t === ty);
   const people = D.people.slice().sort(byName);
+  // Quick form for a new expense / income: amount, account, category. The rest folds under "More details"
+  // (always open when editing, after Paste SMS, for other types, or once the person chose the full form).
+  const quickable = !editing && !f.pasteInfo && isCat;
+  // existing money books keep the full form they know; new ones (setup screen) start short
+  const full = !quickable || f.more || lsGet('exsy.entryFull', !featPrefs()?.newUser);
+  const fwName = f.forWhom === 'home' ? 'Home' : String(f.forWhom || '').startsWith('p:') ? x.person.get(f.forWhom.slice(2))?.name : x.book.get(f.forWhom)?.name;
+  const quickSummary = [ty === 'expense' ? `for ${fwName || 'Home'}` : '', f.mode, f.date === today() ? 'today' : fmtDay(f.date)].filter(Boolean).join(' · ');
   const s = openSheet(`<form id="ef" autocomplete="off">
     ${sheetHead(editing ? 'Edit entry' : 'New entry', editing ? `<button type="button" class="icon-btn" id="ef-del" aria-label="Delete">${ic('delete')}</button>`
       : `<button type="button" class="btn text sm" id="ef-paste" title="Fill from a bank SMS or UPI message">${ic('content_paste')}Paste SMS</button>`)}
@@ -42,6 +49,9 @@ function renderEntry(f) {
     <div class="form-label">${ty === 'transfer' ? 'From' : ty === 'income' || ty === 'collect' || ty === 'borrow' ? 'Money went to (whose cash / which bank)' : 'Paid from'}</div>
     ${accChips('accountId', f.accountId)}
     ${ty === 'transfer' ? `<div class="form-label">To</div>${accChips('toAccountId', f.toAccountId)}` : ''}
+    ${isCat ? `<div class="form-label">Category</div>${usageChips('categoryId', cats, f.categoryId, x.catUse)}` : ''}
+    ${full ? '' : `<button type="button" class="btn text sm ef-more-btn" id="ef-showmore">${ic('expand_more', 'sm')}More details<span class="muted"> · ${esc(quickSummary)}</span></button>`}
+    <div id="ef-extra" class="${full ? '' : 'hide'}">
     ${ty === 'expense' ? `<div class="form-label">For whom</div>
       <div class="chips">${chip('forWhom', 'home', 'Home', f.forWhom === 'home', 'home')}${booksSorted().map(b => chip('forWhom', b.id, b.name, f.forWhom === b.id, 'person')).join('')}
         ${lendOn ? people.map(p => chip('forWhom', 'p:' + p.id, p.name, f.forWhom === 'p:' + p.id, 'handshake')).join('') + chip('forWhom', 'p:__new', 'New person', f.forWhom === 'p:__new', 'person_add') : ''}</div>
@@ -49,7 +59,6 @@ function renderEntry(f) {
       <label class="switch-row claim-row ${String(f.forWhom || '').startsWith('p:') ? '' : 'hide'}" id="ef-payback"><span><span>They will pay me back</span><small>Saved as money lent to them – shows in People with what they owe</small></span>
         <input type="checkbox" name="payBack" ${(f.payBack ?? !f.id) ? 'checked' : ''}></label>
       ${claimSwitch(f)}` : ''}
-    ${isCat ? `<div class="form-label">Category</div>${usageChips('categoryId', cats, f.categoryId, x.catUse)}` : ''}
     ${ty === 'expense' ? `<div class="form-label">Where (shop)</div>${usageChips('storeId', [{ id: '', name: 'None', icon: '' }, ...D.stores], f.storeId || '', x.storeUse, 8)}` : ''}
     <div class="form-label">${IN_T.has(ty) ? 'How did they pay?' : ty === 'transfer' ? 'How' : 'How did you pay?'}</div>
     <div class="chips" id="ef-modes">${MODES.map(m => chip('mode', m, m, f.mode === m, MODE_ICON[m])).join('')}</div>
@@ -60,6 +69,8 @@ function renderEntry(f) {
     ${ty === 'lend' ? `<div style="margin-top:12px">${field('Note', `<input name="note" value="${esc(f.note || '')}" placeholder="optional">`)}</div>` : ''}
     ${editing ? '' : `<label class="switch-row" style="margin-top:8px"><span>${ic('bolt', 'sm')} Also add as a quick button on Home</span><input type="checkbox" name="asQuick"></label>`}
     ${meaningBox()}
+    ${quickable && full ? `<button type="button" class="btn text sm" id="ef-showless" style="margin-top:8px">${ic('expand_less', 'sm')}Fewer details next time</button>` : ''}
+    </div>
     <div class="sheet-actions">
       ${editing ? '' : `<button type="button" class="btn tonal" id="ef-more">Save & add another</button>`}
       <button class="btn filled" type="submit">${ic('check')}Save</button>
@@ -87,6 +98,10 @@ function renderEntry(f) {
     }
   };
   const paste = s.querySelector('#ef-paste'); if (paste) paste.onclick = () => openPasteSheet();
+  const showMore = s.querySelector('#ef-showmore');
+  if (showMore) showMore.onclick = () => { lsSet('exsy.entryFull', true); s.querySelector('#ef-extra').classList.remove('hide'); showMore.remove(); };
+  const showLess = s.querySelector('#ef-showless');
+  if (showLess) showLess.onclick = () => { lsSet('exsy.entryFull', false); showLess.remove(); snack('Next time the form starts short'); };
   wireMeaning(form, f);
   form.onsubmit = e => { e.preventDefault(); submitEntry(f, form, false); };
   const more = s.querySelector('#ef-more'); if (more) more.onclick = () => submitEntry(f, form, true);
@@ -141,11 +156,16 @@ function submitEntry(f, form, again) {
     const r = D.recurring.find(r => r.id === f.recurringId);
     if (r) save('recurring', { ...r, lastDone: doc.date.slice(0, 7) });
   }
-  syncAutoBack(save('txns', doc));
+  const before = f.id ? D.txns.find(t => t.id === f.id) : null;   // for Undo of an edit
+  const saved = save('txns', doc);
+  syncAutoBack(saved);
   lsSet(LS.last, { accountId: doc.accountId, forWhom: doc.forWhom || lsGet(LS.last, {}).forWhom });
   if (v.asQuick) addQuick(doc);
   buzz();
-  snack(f.id ? 'Entry updated' : `Saved ${inr(amount)}${v.asQuick ? ' – quick button added' : ''}`);
+  // every save can be undone: a new entry is removed again, an edit goes back to how it was
+  const undo = before ? { label: 'Undo', fn: () => syncAutoBack(save('txns', { ...before })) }
+    : { label: 'Undo', fn: () => removeMany(txnWithLinked(saved.id), 'Entry removed') };
+  snack(f.id ? 'Entry updated' : `Saved ${inr(amount)}${v.asQuick ? ' – quick button added' : ''}`, undo);
   if (again) renderEntry({ type: doc.type, date: doc.date, accountId: doc.accountId, mode: doc.mode, forWhom: doc.forWhom, categoryId: doc.categoryId, storeId: doc.storeId });
   else closeSheet();
 }
@@ -250,10 +270,13 @@ const HOME_CARDS = [
   ['spending', 'Spending this month', 'pie_chart'], ['owe', 'People who owe', 'handshake'], ['recent', 'Recent entries', 'receipt_long'],
   ['paste', 'Paste SMS button', 'content_paste']
 ];
+// New money books (made with the setup screen) start with a short Home; the other cards are in Edit Home.
+const HOME_NEW_HIDDEN = ['mood', 'trend', 'balances', 'owe', 'paste'];
 function homeLayout() {
-  const l = lsGet('exsy.homeLayout', {}) || {}, ids = HOME_CARDS.map(c => c[0]);
+  const saved = lsGet('exsy.homeLayout', null), l = saved || {}, ids = HOME_CARDS.map(c => c[0]);
   const order = (l.order || []).filter(id => ids.includes(id));
-  return { order: [...order, ...ids.filter(id => !order.includes(id))], hidden: new Set(l.hidden || []) };
+  const hidden = saved ? l.hidden || [] : featPrefs()?.newUser ? HOME_NEW_HIDDEN : [];
+  return { order: [...order, ...ids.filter(id => !order.includes(id))], hidden: new Set(hidden) };
 }
 function pageHome() {
   const x = X(), k = UI.homeMonth || thisMonth();
@@ -327,7 +350,7 @@ function pageHome() {
     ${bookFilterChips()}
     ${syncLine()}
     <div class="home-grid">${cards.map(c => `<div class="home-cell">${c}</div>`).join('')}</div>
-    <div class="btn-row" style="justify-content:center;margin-top:16px"><button class="btn text" data-act="editHome">${ic('tune')}Edit Home</button></div>`;
+    <div class="btn-row" style="justify-content:center;margin-top:16px"><button class="btn text" data-act="editHome">${ic('tune')}${L.hidden.size ? `Edit Home · ${L.hidden.size} more cards` : 'Edit Home'}</button></div>`;
   return { title: 'Exsy', body };
 }
 function openHomeEdit() {
