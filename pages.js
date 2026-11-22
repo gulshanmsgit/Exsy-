@@ -170,7 +170,7 @@ function txRow(t, x, accFocus) {
   return `<div class="swipe" data-id="${t.id}"><div class="swipe-bg" aria-hidden="true"><span>${ic('content_copy')}Copy to today</span><span>Delete${ic('delete')}</span></div>
   <button class="li" data-act="editEntry" data-id="${t.id}">
     <span class="avatar" style="--c:${color}">${ic(iconName || 'category')}</span>
-    <span class="li-text"><span class="li-title">${esc(txTitle(t, x))} ${overdue ? `<span class="tag bad">overdue</span>` : ''}${isHomeClaim(t) ? `<span class="tag info" title="Taken from ${esc(payerName())}’s money">${ic('house')}${esc(payerName())}’s</span>` : ''}</span><span class="li-sub">${esc(sub)}</span></span>
+    <span class="li-text"><span class="li-title">${esc(txTitle(t, x))}</span><span class="li-sub">${overdue ? `<span class="tag bad">overdue</span>` : ''}${isHomeClaim(t) ? `<span class="tag info" title="Taken from ${esc(payerName())}’s money">${ic('house')}${esc(payerName())}’s</span>` : ''}${esc(sub)}</span></span>
     <span class="li-end ${sign > 0 ? 'pos' : sign < 0 ? '' : 'muted'}">${sign > 0 ? '+' : sign < 0 ? '−' : ''}${inrAbsP(t.amount)}</span>
   </button></div>`;
 }

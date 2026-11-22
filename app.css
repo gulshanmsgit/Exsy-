@@ -1,7 +1,7 @@
 /* Exsy – Material Design 3 styles (hand-written tokens, no build step) */
 :root {
   color-scheme: light;
-  --primary: #006c4c; --on-primary: #fff; --primary-container: #89f8c7; --on-primary-container: #002114;
+  --primary: #006c4c; --on-primary: #fff; --primary-container: #dff1e7; --on-primary-container: #00513a;   /* option A: soft green cards */
   --secondary: #4c6358; --on-secondary: #fff; --secondary-container: #cfe9da; --on-secondary-container: #092016;
   --tertiary: #3e6374; --tertiary-container: #c2e8fc; --on-tertiary-container: #001f2a;
   --error: #ba1a1a; --on-error: #fff; --error-container: #ffdad6; --on-error-container: #410002;
@@ -18,7 +18,7 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --primary: #6cdbac; --on-primary: #003826; --primary-container: #005139; --on-primary-container: #89f8c7;
+  --primary: #6cdbac; --on-primary: #003826; --primary-container: #1e3b30; --on-primary-container: #b5ecd2;
   --secondary: #b3ccbe; --on-secondary: #1f352a; --secondary-container: #354b40; --on-secondary-container: #cfe9da;
   --tertiary: #a6cce0; --tertiary-container: #254b5b; --on-tertiary-container: #c2e8fc;
   --error: #ffb4ab; --on-error: #690005; --error-container: #93000a; --on-error-container: #ffdad6;
@@ -68,7 +68,7 @@ h1, h2, h3, p { margin: 0; }
 .nav-item.on .pill { background: var(--secondary-container); color: var(--on-secondary-container); }
 .nav-item.on .ms { font-variation-settings: 'FILL' 1; }
 .rail { display: none; }
-.fab { position: fixed; z-index: 25; right: 16px; bottom: calc(96px + var(--safe-b)); height: 56px; min-width: 56px; padding: 0 20px 0 16px; border: 0; border-radius: 16px; background: var(--primary-container); color: var(--on-primary-container); display: inline-flex; align-items: center; gap: 12px; font-weight: 500; font-size: 14px; box-shadow: var(--shadow); cursor: pointer; }
+.fab { position: fixed; z-index: 25; right: 16px; bottom: calc(96px + var(--safe-b)); height: 56px; min-width: 56px; padding: 0 20px 0 16px; border: 0; border-radius: 16px; background: var(--primary); color: var(--on-primary); display: inline-flex; align-items: center; gap: 12px; font-weight: 500; font-size: 14px; box-shadow: var(--shadow); cursor: pointer; }
 .fab { transition: transform .25s cubic-bezier(.2,0,0,1), opacity .2s; }
 .fab:active { transform: scale(.97); }
 .fab.away { transform: translateY(calc(100% + 120px)); opacity: 0; pointer-events: none; }
@@ -91,6 +91,7 @@ h1, h2, h3, p { margin: 0; }
 .card.hi { background: var(--sc-highest); }
 .card.outlined { background: var(--surface); border: 1px solid var(--outline-variant); }
 .card.primary { background: var(--primary-container); color: var(--on-primary-container); }
+.card.primary .stat { background: var(--sc-lowest); color: var(--on-surface); }   /* white tiles on the soft green card */
 .card.tert { background: var(--tertiary-container); color: var(--on-tertiary-container); }
 .card.flush { padding: 8px 0; }
 .card + .card, .card + .section, .section + .card, .stack > * + * { margin-top: 12px; }
@@ -109,6 +110,8 @@ h1, h2, h3, p { margin: 0; }
 .li-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .li-title { font-size: 16px; line-height: 24px; overflow-wrap: anywhere; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
 .li-title .tag { flex: none; }
+.li-sub .tag { height: 18px; font-size: 11px; padding: 0 6px; margin-right: 4px; }
+.li-sub .tag .ms { font-size: 13px; }
 /* second line of a list row: up to 2 lines, then "…" (one line cut off too much on phones) */
 .li-sub { font-size: 13px; line-height: 18px; color: var(--on-surface-variant); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .li-end { text-align: right; font-size: 15px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -167,7 +170,9 @@ button.stat { border: 0; text-align: left; cursor: pointer; color: inherit; }
 .chip input { position: absolute; opacity: 0; pointer-events: none; }
 .chip > span:not(.ms), a.chip, button.chip { min-height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--outline-variant); display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; white-space: nowrap; color: var(--on-surface-variant); background: none; }
 .chip .ms { font-size: 18px; margin-left: -4px; }
-.chip input:checked + span, a.chip.on, button.chip.on { background: var(--secondary-container); color: var(--on-secondary-container); border-color: transparent; }
+.chip input:checked + span, a.chip.on, button.chip.on { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+/* selected chips without their own icon get a tick, so "on" never depends on colour alone */
+.chip input:checked + span:not(:has(.ms))::before, a.chip.on:not(:has(.ms))::before, button.chip.on:not(:has(.ms))::before { content: 'check'; font-family: 'Material Symbols Rounded'; font-size: 18px; line-height: 1; margin-left: -4px; -webkit-font-feature-settings: 'liga'; font-feature-settings: 'liga'; }
 .chip input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 1px; }
 .chip-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .chip-group + .chip-group { margin-top: 8px; }
