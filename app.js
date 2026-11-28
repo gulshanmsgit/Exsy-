@@ -6,7 +6,7 @@
 /* ============================================================
    Config
    ============================================================ */
-const APP_VERSION = '1.20.0';
+const APP_VERSION = '1.21.0';
 const FIREBASE_VERSION = '10.12.2';
 // Exsy's own Firebase project (exsy-591a1). Data lives under FIRESTORE_ROOT/{syncCode}/…
 const FIREBASE_CONFIG = {
@@ -523,6 +523,17 @@ function closeSheet(fromPop) {
   if (queuedPush) queuedPush = false;
   else if (!fromPop && history.state && history.state.sheet) { popPending = true; history.back(); }
 }
+// Android app: the phone's Back button asks this first (MainActivity.java). true = handled inside Exsy:
+// close the open form, else go to the previous screen; false on Home = leave the app.
+window.exsyBack = () => {
+  if (locked) return false;
+  if (sheetOpen) { closeSheet(); return true; }
+  const here = location.hash;
+  if (!here || /^#\/?(home)?$/.test(here)) return false;
+  history.back();
+  setTimeout(() => { if (location.hash === here) go('#/home'); }, 350);   // nothing to go back to: Home
+  return true;
+};
 window.addEventListener('popstate', () => {
   if (popPending) {
     popPending = false;

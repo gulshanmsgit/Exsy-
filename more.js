@@ -691,6 +691,8 @@ document.addEventListener('visibilitychange', () => {
   applyTheme();
   applyPrivacy();
   takeSharedText();
+  // Android app opened with "Share → Exsy": the text waits in the plugin; the next render opens the entry
+  if (nativeShare()) nativeShare().takeSharedText().then(r => { if (r && r.text) { pendingShare = r.text; scheduleRender(); } }).catch(() => {});
   // Device link: #join=<base64 {c: code, f?: firebaseConfig}> signs this device in once
   const m = location.hash.match(/^#join=(.+)$/);
   if (m) {

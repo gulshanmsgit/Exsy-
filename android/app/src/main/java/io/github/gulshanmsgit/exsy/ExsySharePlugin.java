@@ -58,6 +58,38 @@ public class ExsySharePlugin extends Plugin {
         }
     }
 
+    // Text another app shared into Exsy (e.g. a bank SMS from Messages); MainActivity puts it here
+    static String pendingShared = null;
+
+    /** Returns (once) the text shared into Exsy, or "" when there is none. */
+    @PluginMethod
+    public void takeSharedText(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("text", pendingShared == null ? "" : pendingShared);
+        pendingShared = null;
+        call.resolve(r);
+    }
+
+    /** Reads the text on the clipboard (the web view is not allowed to). Only when the person taps the button. */
+    @PluginMethod
+    public void readClipboard(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            JSObject r = new JSObject();
+            try {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) getContext().getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+                String text = "";
+                if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip() != null && cm.getPrimaryClip().getItemCount() > 0) {
+                    CharSequence t = cm.getPrimaryClip().getItemAt(0).coerceToText(getContext());
+                    text = t == null ? "" : t.toString();
+                }
+                r.put("text", text);
+                call.resolve(r);
+            } catch (Exception e) {
+                call.reject("Could not read the clipboard");
+            }
+        });
+    }
+
     @PluginMethod
     public void openUrl(PluginCall call) {
         String url = call.getString("url");

@@ -126,8 +126,12 @@ function openPasteSheet(prefill = '') {
     </div>`);
   const ta = s.querySelector('#pm-text');
   s.querySelector('#pm-clip').onclick = async () => {
-    try { ta.value = await navigator.clipboard.readText(); if (ta.value.trim()) entryFromText(ta.value); }
-    catch { snack('Long-press the box and choose Paste'); ta.focus(); }
+    try {
+      // Android app: the web view may not read the clipboard, Exsy's plugin does (only on this tap)
+      const plugin = nativeShare();
+      ta.value = plugin ? (await plugin.readClipboard()).text || '' : await navigator.clipboard.readText();
+      if (ta.value.trim()) entryFromText(ta.value); else snack('The clipboard is empty – copy the bank SMS first');
+    } catch { snack('Long-press the box and choose Paste'); ta.focus(); }
   };
   s.querySelector('#pm-go').onclick = () => { if (ta.value.trim()) entryFromText(ta.value); else ta.focus(); };
   if (!prefill) setTimeout(() => ta.focus(), 80);
@@ -141,6 +145,11 @@ function takeSharedText() {
   if (q.has('text') || q.has('title') || q.has('url')) history.replaceState(null, '', location.pathname + (location.hash || '#/home'));
   pendingShare = txt;
 }
+// Android app: "Share → Exsy" text comes from the plugin (at start, and when Exsy was already open)
+window.exsyShared = async () => {
+  const plugin = nativeShare(); if (!plugin) return;
+  try { const { text } = await plugin.takeSharedText(); if (text) { pendingShare = text; handleShare(); } } catch (e) { console.error('shared text', e); }
+};
 function handleShare() {
   if (!pendingShare || locked || !ready() || !D.books.length) return;
   const t = pendingShare; pendingShare = '';
