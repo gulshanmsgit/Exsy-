@@ -6,7 +6,7 @@
 /* ============================================================
    Config
    ============================================================ */
-const APP_VERSION = '1.19.0';
+const APP_VERSION = '1.20.0';
 const FIREBASE_VERSION = '10.12.2';
 // Exsy's own Firebase project (exsy-591a1). Data lives under FIRESTORE_ROOT/{syncCode}/…
 const FIREBASE_CONFIG = {
@@ -581,12 +581,43 @@ function monthNav(key, value, label) {
   return `<div class="month-nav"><button class="icon-btn" data-act="monthStep" data-k="${key}" data-d="-1" aria-label="Previous">${ic('chevron_left')}</button><b>${esc(label)}</b><button class="icon-btn" data-act="monthStep" data-k="${key}" data-d="1" aria-label="Next">${ic('chevron_right')}</button></div>`;
 }
 const download = (name, text, type) => downloadBlob(name, new Blob([text], { type }));
+/* Android app: the web view cannot share or download files and cannot open WhatsApp links by itself, so Exsy's
+   own plugin (android/…/ExsySharePlugin.java) does it. On the website the browser's own features are used. */
+const nativeShare = () => (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && (window.Capacitor.Plugins || {}).ExsyShare) || null;
+const blobToBase64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(blob); });
+// Opens the phone's share sheet with the file (+ message). Returns false when there is no share sheet (desktop browser).
+async function shareBlob(name, blob, text = '', title = 'Share') {
+  const plugin = nativeShare();
+  if (plugin) { await plugin.shareFile({ base64: await blobToBase64(blob), fileName: name, mimeType: blob.type || 'application/octet-stream', text, title }); return true; }
+  const file = new File([blob], name, { type: blob.type });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title, ...(text ? { text } : {}) }); } catch (e) { if (e.name !== 'AbortError') throw e; }
+    return true;
+  }
+  return false;
+}
+// Save a file: a real download in a browser; in the Android app the share sheet ("Save to Files", Drive, WhatsApp…)
 function downloadBlob(name, blob) {
+  if (nativeShare()) { shareBlob(name, blob, '', `Save ${name}`).catch(e => snack(e.message || 'Could not save the file')); return 'shared'; }
   const url = URL.createObjectURL(blob);
   const a = Object.assign(document.createElement('a'), { href: url, download: name });
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
+  return 'downloaded';
 }
+// Android app: WhatsApp (wa.me), phone calls, email and outside web pages open in the right app
+function openOutside(url) {
+  const plugin = nativeShare();
+  if (plugin) return plugin.openUrl({ url }).catch(e => snack(e.message || 'Could not open it'));
+  window.open(url, '_blank', 'noopener');
+}
+document.addEventListener('click', e => {
+  if (!nativeShare()) return;
+  const a = e.target.closest('a[href]');
+  if (!a) return;
+  const href = a.getAttribute('href');
+  if (/^(https?:|tel:|mailto:)/.test(href) && !href.startsWith(location.origin)) { e.preventDefault(); openOutside(href); }
+}, true);
 async function copyText(t, msg) {
   try { await navigator.clipboard.writeText(t); snack(msg || 'Copied'); }
   catch { prompt('Copy this:', t); }

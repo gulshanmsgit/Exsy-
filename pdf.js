@@ -93,18 +93,17 @@ function openShareSheet({ title, fileName, message, phone, build, controls, mess
     make();
   });
   make();
-  s.querySelector('#sh-dl').onclick = () => { if (blob) { downloadBlob(fileName, blob); snack('PDF downloaded'); } };
+  // only say "downloaded" when the browser really downloaded it (in the app the share sheet opens instead)
+  s.querySelector('#sh-dl').onclick = () => { if (blob && downloadBlob(fileName, blob) === 'downloaded') snack('PDF downloaded'); };
   s.querySelector('#sh-share').onclick = async () => {
     if (!blob) return;
-    const file = new File([blob], fileName, { type: 'application/pdf' });
     try {
-      if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title, text: msg() });
-      else {
-        downloadBlob(fileName, blob);
-        if (msg()) { try { await navigator.clipboard.writeText(msg()); snack('This browser can’t share files – PDF downloaded and message copied'); } catch { snack('PDF downloaded'); } }
-        else snack('PDF downloaded');
-      }
-    } catch (e) { if (e.name !== 'AbortError') snack(e.message || 'Could not share'); }
+      if (await shareBlob(fileName, blob, msg(), title)) return;
+      // desktop browser without a share sheet: download the PDF and copy the message
+      downloadBlob(fileName, blob);
+      if (msg()) { try { await navigator.clipboard.writeText(msg()); snack('PDF downloaded and message copied – attach it in WhatsApp Web'); } catch { snack('PDF downloaded'); } }
+      else snack('PDF downloaded');
+    } catch (e) { snack(e.message || 'Could not share'); }
   };
 }
 const safeName = s => String(s || 'statement').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'statement';

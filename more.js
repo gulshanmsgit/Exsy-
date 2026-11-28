@@ -500,8 +500,7 @@ function newPin() {
    ============================================================ */
 function backup() {
   const data = Object.fromEntries(COLLS.map(c => [c, D[c]]));
-  download(`exsy-backup-${today()}.json`, JSON.stringify({ app: 'exsy', version: 1, at: new Date().toISOString(), data }), 'application/json');
-  snack('Backup downloaded');
+  if (download(`exsy-backup-${today()}.json`, JSON.stringify({ app: 'exsy', version: 1, at: new Date().toISOString(), data }), 'application/json') === 'downloaded') snack('Backup downloaded');
 }
 function restore(file) {
   const r = new FileReader();
@@ -557,8 +556,8 @@ const ACT = {
   quickTipSeen: () => { lsSet('exsy.quickTipSeen', true); render(); },
   deleteAccount: () => deleteAccountStart(),
   // legal pages live on the website (the Android app opens them in the phone's browser)
-  openPage: d => window.open(SITE_INFO.website + d.page, '_blank', 'noopener'),
-  support: () => { location.href = `mailto:${SITE_INFO.email}?subject=${encodeURIComponent('Exsy ' + APP_VERSION)}`; },
+  openPage: d => openOutside(SITE_INFO.website + d.page),
+  support: () => openOutside(`mailto:${SITE_INFO.email}?subject=${encodeURIComponent('Exsy ' + APP_VERSION)}`),
   guideDone: () => { saveFeatures({ guideDone: true }); scheduleRender(); },
   budSave: () => { const v = evalAmount($('#bud-total').value); saveBudgetPrefs({ total: v > 0 ? v : 0 }); buzz(); snack(v > 0 ? `Monthly budget ${inr(v)}` : 'Monthly budget removed'); },
   budScope: d => saveBudgetPrefs({ scope: d.b }),
