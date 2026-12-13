@@ -6,7 +6,7 @@
 /* ============================================================
    Config
    ============================================================ */
-const APP_VERSION = '1.21.0';
+const APP_VERSION = '1.22.0';
 const FIREBASE_VERSION = '10.12.2';
 // Exsy's own Firebase project (exsy-591a1). Data lives under FIRESTORE_ROOT/{syncCode}/…
 const FIREBASE_CONFIG = {
@@ -578,7 +578,9 @@ function accChips(name, sel, filter) {
 }
 // Chip list showing the `limit` most used items, with a "More" toggle for the rest
 function usageChips(name, items, sel, use, limit = 9) {
-  const sorted = items.slice().sort((a, b) => (use.get(b.id) || 0) - (use.get(a.id) || 0) || byName(a, b));
+  // most used first; until something is used, the everyday ones first (Groceries, Vegetables, Milk…) instead of A–Z
+  const common = n => { const i = DEFAULT_CATS.findIndex(c => c[0] === n); return i < 0 ? 99 : i; };
+  const sorted = items.slice().sort((a, b) => (use.get(b.id) || 0) - (use.get(a.id) || 0) || common(a.name) - common(b.name) || byName(a, b));
   const top = new Set(sorted.slice(0, limit).map(i => i.id));
   if (sel) top.add(sel);
   const extra = sorted.length > top.size;

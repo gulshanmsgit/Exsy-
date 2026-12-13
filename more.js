@@ -89,8 +89,8 @@ function pageMore() {
       ${item('', 'vibration', lsGet('exsy.buzz', true) ? 'Vibration is on' : 'Vibration is off', 'Short buzz when you save, swipe or draw a winner', 'data-act="buzzToggle"')}
       ${item('', privacyOn() ? 'visibility_off' : 'visibility', privacyOn() ? 'Amounts are hidden' : 'Hide amounts', 'Blur all money figures – also the eye icon at the top', 'data-act="privacy"')}
       ${item('', hasPin ? 'lock' : 'lock_open', hasPin ? 'App lock is on' : 'App lock (PIN)', hasPin ? 'Tap to change or remove the PIN' : 'Ask for a 4-digit PIN when the app opens', 'data-act="pin"')}
-      <div class="li static"><span class="avatar">${ic('contrast')}</span><span class="li-text"><span class="li-title">Theme</span></span>
-        <div class="seg" style="width:220px">${[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button class="${theme === k ? 'on' : ''}" data-act="theme" data-k="${k}">${l}</button>`).join('')}</div></div>
+      <div class="li static"><span class="avatar">${ic('contrast')}</span><span class="li-text" style="flex:none"><span class="li-title">Theme</span></span>
+        <div class="seg" style="flex:0 1 190px">${[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button class="${theme === k ? 'on' : ''}" data-act="theme" data-k="${k}">${l}</button>`).join('')}</div></div>
     </div>
     <div class="section-head" style="margin-top:16px"><h2>Your data</h2></div>
     <div class="card flush">
@@ -108,7 +108,7 @@ function pageMore() {
       ${isAccountMode() ? item('#/sync', 'delete_forever', 'Delete my account and data', 'In Account & devices') : ''}
     </div>
     <p class="muted" style="margin:16px 4px">Exsy ${APP_VERSION} · ${store.kind === 'cloud' ? 'cloud sync' : 'this device'}</p>`;
-  return { title: 'More', body };
+  return { title: 'More', body, fab: false };   // a list of settings: the + only covered the row arrows
 }
 
 /* ---------- Sync & devices ---------- */
@@ -295,12 +295,14 @@ function renderSetup() {
     form.querySelector('#su-fam').classList.toggle('hide', !setupDraft.feat.includes('family'));
   };
   form.oninput = keep; form.onchange = keep;
-  form.onsubmit = e => { e.preventDefault(); keep(); setupNewBook(setupDraft); setupDraft = null; snack('Your money book is ready – now type today’s balance in each account'); go('#/accounts'); };
+  form.onsubmit = e => { e.preventDefault(); keep(); setupNewBook(setupDraft); setupDraft = null; go('#/home'); setTimeout(openBalancesSheet, 400); };
 }
 function setupNewBook(d) {
   if (D.books.length) return;
   saveFeatures(Object.fromEntries(FEATURES.map(([k]) => [k, d.feat.includes(k)])), true);
-  save('prefs', { ...homePrefs(), id: 'home', since: today() });   // family money is counted from today
+  // family money is counted from today; nobody's money pays for the home until the user picks someone in Family money
+  // (before, a book called "Mother" was picked automatically, so a new user's own spending became "Mother owes you")
+  save('prefs', { ...homePrefs(), id: 'home', since: today(), payerBook: '' });
   const acc = (bookId, name, type, order) => save('accounts', { bookId, name, type, order, opening: 0, openingDate: today() });
   const me = save('books', { name: 'Me', primary: true, order: 0 });
   const names = { cash: 'Cash', bank: d.bankName.trim() || 'Bank account', bank2: 'Second bank account', card: 'Credit card', invest: 'Investments' };
@@ -326,14 +328,42 @@ function startCard() {
   const f = featPrefs();
   if (!f || !f.newUser || f.guideDone) return '';
   const steps = [
-    [D.accounts.some(a => num(a.opening)), 'Type today’s balance in each account', '#/accounts'],
+    [f.balancesDone || D.accounts.filter(a => !a.archived).every(a => num(a.opening)), 'Type today’s balance in each account', 'act:balances'],
     [D.txns.length > 0, 'Add your first entry', '#/txns'],
     [num(budgetPrefs().total) > 0, 'Set a monthly budget', '#/budgets'],
     [isAccountMode() || store.kind === 'cloud', 'Sign in with Google to keep a safe copy online', '#/sync']
   ];
   const done = steps.filter(s => s[0]).length;
   return `<div class="card flush"><div class="card-title" style="padding:4px 16px 0">${ic('flag')}<span style="flex:1">Getting started · ${done} of ${steps.length}</span><button class="btn text sm" data-act="guideDone">Hide</button></div>
-    ${steps.map(([ok, label, href]) => `<a class="li" href="${href}"><span class="avatar">${ic(ok ? 'check_circle' : 'radio_button_unchecked')}</span><span class="li-text"><span class="li-title" ${ok ? 'style="text-decoration:line-through;opacity:.6"' : ''}>${label}</span></span>${ic('chevron_right', 'muted')}</a>`).join('')}</div>`;
+    ${steps.map(([ok, label, href]) => `<a class="li" ${href.startsWith('act:') ? `href="#" data-act="${href.slice(4)}"` : `href="${href}"`}><span class="avatar">${ic(ok ? 'check_circle' : 'radio_button_unchecked')}</span><span class="li-text"><span class="li-title" ${ok ? 'style="text-decoration:line-through;opacity:.6"' : ''}>${label}</span></span>${ic('chevron_right', 'muted')}</a>`).join('')}</div>`;
+}
+
+/* ---------- Today's balances: every account on one screen (after setup, and from Getting started) ---------- */
+function openBalancesSheet() {
+  const accs = booksSorted().flatMap(b => accsOf(b.id).map(a => ({ a, b }))).filter(({ a }) => !a.archived);
+  if (!accs.length) return;
+  const many = D.books.length > 1;
+  const row = ({ a, b }) => `<label class="field"><span>${esc(many ? `${b.name} · ${a.name}` : a.name)}${a.type === 'card' ? ' – amount due now' : ''}</span>
+      <input name="${esc(a.id)}" inputmode="decimal" value="${num(a.opening) ? esc(Math.abs(num(a.opening))) : ''}" placeholder="0"></label>`;
+  const s = openSheet(`<form id="obf">${sheetHead('Today’s balances')}
+    <div class="sheet-body">
+      <p class="lead">Type how much is in each one right now – check your wallet, bank app or passbook. Leave a box empty if it is ₹0. You can change these later in More → Accounts.</p>
+      ${accs.map(row).join('')}
+    </div>
+    <div class="sheet-actions"><button type="button" class="btn text" data-act="closeSheet">Later</button><button class="btn filled">${ic('check')}Save</button></div></form>`);
+  s.querySelector('#obf').onsubmit = e => {
+    e.preventDefault();
+    const v = readForm(e.target);
+    for (const { a } of accs) {
+      if (!(a.id in v)) continue;
+      let op = v[a.id].trim() === '' ? 0 : evalAmount(v[a.id]);
+      if (isNaN(op)) { e.target.querySelector(`[name="${CSS.escape(a.id)}"]`).focus(); return; }
+      if (a.type === 'card') op = -Math.abs(op);   // a card's opening is money owed: always stored as minus
+      if (op !== num(a.opening)) save('accounts', { ...a, opening: op, openingDate: today() });
+    }
+    saveFeatures({ balancesDone: true });
+    closeSheet(); snack('Balances saved'); scheduleRender();
+  };
 }
 
 /* ---------- More → Features ---------- */
@@ -558,6 +588,7 @@ const ACT = {
   // legal pages live on the website (the Android app opens them in the phone's browser)
   openPage: d => openOutside(SITE_INFO.website + d.page),
   support: () => openOutside(`mailto:${SITE_INFO.email}?subject=${encodeURIComponent('Exsy ' + APP_VERSION)}`),
+  balances: () => openBalancesSheet(),
   guideDone: () => { saveFeatures({ guideDone: true }); scheduleRender(); },
   budSave: () => { const v = evalAmount($('#bud-total').value); saveBudgetPrefs({ total: v > 0 ? v : 0 }); buzz(); snack(v > 0 ? `Monthly budget ${inr(v)}` : 'Monthly budget removed'); },
   budScope: d => saveBudgetPrefs({ scope: d.b }),

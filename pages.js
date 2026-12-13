@@ -11,7 +11,7 @@ function defaultAccount() {
   return (me && accsOf(me.id)[0] || D.accounts.find(a => !a.archived) || {}).id || '';
 }
 function openEntry(init = {}) {
-  const f = { type: 'expense', date: today(), accountId: defaultAccount(), forWhom: lsGet(LS.last, {}).forWhom || 'home', ...init };
+  const f = { type: 'expense', date: today(), accountId: defaultAccount(), forWhom: lsGet(LS.last, {}).forWhom || (featPrefs()?.newUser ? meBook()?.id : '') || 'home', ...init };
   if (!f.mode) f.mode = ACC_T[X().acc.get(f.accountId)?.type]?.mode || 'Cash';
   renderEntry(f);
 }
