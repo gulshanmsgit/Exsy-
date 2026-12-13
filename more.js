@@ -254,8 +254,7 @@ function renderWelcome() {
     <div class="welcome">
       ${hasCfg ? `<div class="card" style="text-align:center">${googleBtn()}<p class="muted" style="margin-top:10px;font-size:13px">Private to your Google account · same money book on all your devices</p></div>` : ''}
       <button class="card choice" data-act="startLocal">${ic('phone_android')}<div><h3>Start on this device</h3><p>Begin right away. You can turn on sync later and everything is copied.</p></div></button>
-      ${hasCfg ? `<button class="card choice" data-act="enterCode">${ic('key')}<div><h3>I have a sync code</h3><p>Open the money book you already use on another device.</p></div></button>` : ''}
-      <p class="muted" style="text-align:center;font-size:13px">Got a device link? Just open it – you will be signed in automatically.</p>
+      ${hasCfg ? `<p class="muted" style="text-align:center;font-size:13px">Already use Exsy with a sync code? <a href="#" data-act="enterCode">Enter it here</a></p>` : ''}
       <p class="muted" style="text-align:center;font-size:13px">By using Exsy you agree to the <a href="#" data-act="openPage" data-page="terms.html">terms</a> and <a href="#" data-act="openPage" data-page="privacy.html">privacy policy</a>.</p>
     </div></div>`;
 }

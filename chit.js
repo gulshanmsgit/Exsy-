@@ -56,7 +56,7 @@ function pageChits() {
   const toCollect = collectList();
   const body = `${active.length ? `<a class="card tert collect-cta" href="#/collect">${ic('event_available')}<span class="li-text"><span class="li-title">Collection day</span>
       <span class="li-sub">${toCollect.length ? `${toCollect.length} member${toCollect.length > 1 ? 's' : ''} to collect ${inr(sum(toCollect, r => r.total))} from` : 'Everyone has paid'}</span></span>${ic('chevron_right')}</a>` : ''}
-    <div class="card primary" style="margin-top:12px">
+    ${chits.length ? `<div class="card primary" style="margin-top:12px">
       <div class="hero-label">This month (${fmtMonth(k)}) collected</div>
       <div class="hero-num">${inr(monthGot)} <span style="font-size:18px;opacity:.75">of ${inr(monthExpected)}</span></div>
       <div class="progress"><i style="width:${monthExpected ? monthGot / monthExpected * 100 : 0}%"></i></div>
@@ -64,7 +64,7 @@ function pageChits() {
         <div class="stat"><span>Overdue</span><b>${inr(sum(active, ci => sum(ci.overdue, o => o.due)))}</b></div>
         <div class="stat"><span>Cash with you</span><b>${inr(sum(active, ci => ci.cashHeld))}</b></div>
         <div class="stat"><span>Commission ${year}</span><b>${inr(commYear)}</b></div>
-      </div></div>
+      </div></div>` : ''}
     ${infos.map(ci => {
       const ch = ci.ch, m = clamp(ci.cur, 1, ci.months);
       const paidNow = ci.members.filter(mb => ci.status(mb.id, m) === 'paid').length;
@@ -77,7 +77,8 @@ function pageChits() {
         <div class="progress"><i style="width:${ci.members.length ? paidNow / ci.members.length * 100 : 0}%"></i></div>
         <div style="margin-top:10px">${draw ? `<span class="tag ok">${ic('emoji_events')}${esc(ci.memberById.get(draw.memberId)?.name || '?')} won</span> ${draw.paid ? '' : `<span class="tag warn">payout pending</span>`}` : `<span class="tag info">${ic('casino')}Draw pending</span>`}</div>` : ''}
       </a>`;
-    }).join('') || `<div class="empty" style="margin-top:24px">${ic('groups')}No chit groups yet.<br>Tap “New chit” to set one up – 12 names, ₹5,000 a month.</div>`}`;
+    }).join('') || `<div class="empty" style="margin-top:24px">${ic('groups')}No chit groups yet.<br>Running a chit as the organiser? Add the members and the monthly amount – Exsy keeps track of who paid, the draw and the winner’s payout.
+      <div class="btn-row" style="justify-content:center;margin-top:16px"><button class="btn filled" data-act="editChit">${ic('add')}New chit</button></div></div>`}`;
   return { title: 'Chits', body, fabAct: 'editChit', fabIcon: 'add', fabLabel: 'New chit' };
 }
 

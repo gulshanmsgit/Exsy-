@@ -265,7 +265,7 @@ function attention(x) {
 
 /* Home is a list of cards the owner can hide and reorder (Edit Home); the layout is kept per device */
 const HOME_CARDS = [
-  ['start', 'Getting started', 'flag'], ['mood', 'Budget mood', 'savings'], ['quick', 'Quick buttons', 'bolt'], ['total', 'Total money', 'account_balance_wallet'],
+  ['mood', 'Budget mood', 'savings'], ['quick', 'Quick buttons', 'bolt'], ['total', 'Total money', 'account_balance_wallet'], ['start', 'Getting started', 'flag'],
   ['attention', 'Needs attention', 'notifications'], ['trend', 'Spending trend', 'insights'], ['balances', 'Where the money is', 'payments'],
   ['spending', 'Spending this month', 'pie_chart'], ['owe', 'People who owe', 'handshake'], ['recent', 'Recent entries', 'receipt_long'],
   ['paste', 'Paste SMS button', 'content_paste']
